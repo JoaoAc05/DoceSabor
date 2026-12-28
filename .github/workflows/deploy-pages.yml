@@ -1,0 +1,81 @@
+name: Publicar Doce Sabor no GitHub Pages
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    # Publica somente a branch padrão do repositório (normalmente main).
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v6
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Preparar os arquivos públicos
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Aceita o site na raiz ou dentro da pasta DoceSabor do protótipo.
+          if [[ -f index.html && -f styles.css && -d assets && -d js ]]; then
+            source_dir="."
+          elif [[ -f DoceSabor/index.html && -f DoceSabor/styles.css && -d DoceSabor/assets && -d DoceSabor/js ]]; then
+            source_dir="DoceSabor"
+          else
+            echo "::error::Site não encontrado. Confira index.html, styles.css, assets/ e js/."
+            exit 1
+          fi
+
+          # Copia apenas o necessário para publicar a LP.
+          # Os documentos internos, testes, backups e README não fazem parte do site público.
+          rm -rf -- _site
+          mkdir -p _site
+          cp "$source_dir/index.html" "$source_dir/styles.css" _site/
+          cp -R "$source_dir/assets" "$source_dir/js" _site/
+
+          # Preserva arquivos opcionais de publicação e SEO.
+          for file in robots.txt sitemap.xml 404.html CNAME; do
+            if [[ -f "$source_dir/$file" ]]; then
+              cp "$source_dir/$file" _site/
+            fi
+          done
+          touch _site/.nojekyll
+
+          # Impede o deploy de um pacote incompleto ou com links simbólicos.
+          test -s _site/index.html
+          test -s _site/styles.css
+          test -s _site/js/catalogo.js
+          test -s _site/js/app.js
+          test -s _site/js/order.js
+          test -s _site/js/scenes.js
+          if [[ -n "$(find _site -type l -print -quit)" ]]; then
+            echo "::error::O pacote contém link simbólico. Use arquivos regulares."
+            exit 1
+          fi
+
+      - name: Enviar o site preparado
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
