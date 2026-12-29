@@ -7,10 +7,11 @@ const byId=new Map(products.map(p=>[p.id,p]));
 const $=id=>document.getElementById(id), norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='doce-sabor:cesta:v1';
-let category='all',selected=[],limit=12,groupLimit=3,editing=null,rows=[],storedDate='',storedNotes='',toastTimer,migratedQuantities=false;
+let category='all',selected=[],limit=12,groupLimit=3,editing=null,rows=[],storedDate='',storedNotes='',toastTimer,migratedQuantities=false,retiredProducts=false;
 function read(){
  try{
    const v=JSON.parse(localStorage.getItem(KEY)||'{}');
+   retiredProducts=Array.isArray(v.rows)&&v.rows.some(r=>r&&['bolo-personalizado','sobremesa-personalizada'].includes(r.id));
    rows=Array.isArray(v.rows)?v.rows.filter(r=>r&&typeof r.key==='string'&&byId.has(r.id)&&Number.isSafeInteger(r.qty)&&r.qty>=byId.get(r.id).min&&r.qty<=99999&&r.details&&typeof r.details==='object'&&(!byId.get(r.id).variants?.length||byId.get(r.id).variants.includes(r.details.flavor))).map(r=>{
      const p=byId.get(r.id);if(legalQty(r.qty,p))return r;migratedQuantities=true;return {...r,qty:normalizeQty(r.qty,p)};
    }):[];
@@ -20,14 +21,25 @@ function read(){
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({rows,date:$('pickup-date').value,notes:$('order-notes').value,selected}))}catch{}}
 function notify(message){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2400)}
 function getCategory(id){return CATEGORIES.find(c=>c.id===id)||{label:'Coleção especial',photo:'fine'}}
-function makeCard(p){
+function makeCard(p,showcase=false){
  const cat=getCategory(p.category);
  const reference=p.imageScope==='reference'||!p.image;
- const srcset=p.thumb?' srcset="'+safe(p.thumb)+' 360w, '+safe(p.image)+' '+p.imageWidth+'w" sizes="'+(p.imageScope==='category'?'(max-width: 760px) 85vw, 48vw':'(max-width: 760px) 47vw, (max-width: 1050px) 34vw, 25vw')+'"':'';
+ const canZoom=!!p.image&&(p.kind==='cake'||p.kind==='dessert');
+ const sizes=showcase?'(max-width: 760px) 90vw, 32vw':p.kind==='cake'?'(max-width: 540px) 90vw, (max-width: 760px) 45vw, 30vw':p.imageScope==='category'?'(max-width: 760px) 85vw, 48vw':'(max-width: 760px) 47vw, (max-width: 1050px) 34vw, 25vw';
+ const srcset=p.thumb?' srcset="'+safe(p.thumb)+' 360w, '+safe(p.image)+' '+p.imageWidth+'w" sizes="'+sizes+'"':'';
+ const img='<img src="'+safe(p.image)+'"'+srcset+' width="'+(p.imageWidth||512)+'" height="'+(p.imageHeight||512)+'" alt="'+safe(p.imageAlt||(reference?'Referência visual: ':'')+p.name)+'"'+(p.photoPosition?' style="object-position:'+safe(p.photoPosition)+'"':'')+' loading="lazy" decoding="async">';
  const photo=p.image
-   ? '<div class="product-photo has-photo" data-photo-id="'+safe(p.id)+'"><img src="'+safe(p.image)+'"'+srcset+' width="'+(p.imageWidth||512)+'" height="'+(p.imageHeight||512)+'" alt="'+safe(p.imageAlt||(reference?'Referência visual: ':'')+p.name)+'" loading="lazy" decoding="async"></div>'
+   ? (canZoom?'<button type="button" class="product-photo has-photo zoom-photo" data-photo-id="'+safe(p.id)+'" data-preview="'+safe(p.id)+'" aria-label="Ampliar foto de '+safe(p.name)+'">'+img+'<span class="photo-expand" aria-hidden="true">↗</span></button>':'<div class="product-photo has-photo" data-photo-id="'+safe(p.id)+'">'+img+'</div>')
    : '<div class="product-photo photo photo-'+safe(cat.photo)+'" role="img" aria-label="Referência visual da categoria '+safe(cat.label)+'"></div>';
- return '<article class="product-card">'+photo+'<div class="product-content"><div class="product-meta">'+(p.launch?'<span class="launch-label">Lançamento</span>':'')+'</div><h4>'+safe(p.name)+'</h4><p>'+safe(p.description||'Selecione a quantidade para solicitar um orçamento.')+(p.alcohol?' · Contém bebida alcoólica.':'')+'</p><div class="product-footer"><small>'+(p.min===30?'Mín. 30 un.':'Sob encomenda')+'</small><button type="button" class="add" data-product="'+safe(p.id)+'" aria-label="Adicionar '+safe(p.name)+' à cesta">Adicionar <span aria-hidden="true">+</span></button></div></div></article>';
+ const isCake=p.kind==='cake';
+ return '<article class="product-card'+(isCake?' cake-card':'')+(p.kind==='dessert'?' dessert-card':'')+'">'+photo+'<div class="product-content"><div class="product-meta">'+(p.launch?'<span class="launch-label">Lançamento</span>':'')+'</div><h4>'+safe(p.name)+'</h4><p>'+safe(p.description||'Selecione a quantidade para solicitar um orçamento.')+(p.alcohol?' · Contém bebida alcoólica.':'')+'</p><div class="product-footer"><small>'+(p.min===30?'Mín. 30 un.':'Sob encomenda')+'</small><button type="button" class="add" data-product="'+safe(p.id)+'" aria-label="Adicionar '+safe(p.name)+' à cesta">'+(isCake?'Personalizar e adicionar':'Adicionar')+' <span aria-hidden="true">+</span></button></div></div></article>';
+}
+function gridClass(c){return 'product-grid'+(c==='cake'?' cake-grid':'')+(c==='dessert'?' dessert-grid':'');}
+function renderCakeShowcase(){
+ const cakes=products.filter(p=>p.kind==='cake'&&compatible(p,selected));
+ $('cake-showcase').innerHTML=cakes.map(p=>makeCard(p,true)).join('');
+ $('cake-showcase-empty').hidden=!!cakes.length;
+ $('dessert-showcase').hidden=selected.length>0&&!products.some(p=>p.category==='dessert'&&compatible(p,selected));
 }
 function categoryView(base=products){
  const choices=[{id:'all',label:'Todos os produtos'},...CATEGORIES];
@@ -37,7 +49,7 @@ function categoryView(base=products){
  $('category-select').value=category;
 }
 function groupCard(c,shown,total,showLink){
- return '<section class="catalog-group" aria-label="'+safe(c.label)+'"><div class="group-heading"><h3>'+safe(c.label)+'</h3><span>'+total+' produto'+(total===1?'':'s')+'</span>'+(showLink?'<button type="button" class="text-link view-category" data-view-category="'+safe(c.id)+'">Ver todos ↗</button>':'')+'</div><div class="product-grid">'+shown.map(makeCard).join('')+'</div></section>';
+ return '<section class="catalog-group" aria-label="'+safe(c.label)+'"><div class="group-heading"><h3>'+safe(c.label)+'</h3><span>'+total+' produto'+(total===1?'':'s')+'</span>'+(showLink?'<button type="button" class="text-link view-category" data-view-category="'+safe(c.id)+'">Ver todos ↗</button>':'')+'</div><div class="'+gridClass(c.id)+'">'+shown.map(p=>makeCard(p)).join('')+'</div></section>';
 }
 function filtering(){
  const term=norm($('search').value).trim();
@@ -55,7 +67,7 @@ function filtering(){
    html=visible.map(({c,items})=>{const shown=items.slice(0,6);visibleCount+=shown.length;return groupCard(c,shown,items.length,shown.length<items.length)}).join('');
  }else if(category!=='all'){
    const shown=match.slice(0,limit);visibleCount=shown.length;hasMore=shown.length<match.length;
-   html=shown.length?'<div class="product-grid">'+shown.map(makeCard).join('')+'</div>':'';
+   html=shown.length?'<div class="'+gridClass(category)+'">'+shown.map(p=>makeCard(p)).join('')+'</div>':'';
  }else{
    let left=limit;hasMore=match.length>limit;
    html=grouped.map(({c,items})=>{const shown=items.slice(0,left);left-=shown.length;visibleCount+=shown.length;return shown.length?groupCard(c,shown,items.length,false):''}).join('');
@@ -71,7 +83,8 @@ function filtering(){
  $('active-filters').hidden=!selected.length;
  $('active-filters').innerHTML=selected.map(id=>'<button type="button" class="selected-filter" data-remove-restriction="'+safe(id)+'" aria-label="Remover restrição '+safe(RESTRICTIONS.find(r=>r.id===id).label)+'">'+safe(RESTRICTIONS.find(r=>r.id===id).label)+' ×</button>').join('');
  $('clear-filters').hidden=!selected.length&&!term&&category==='all';
- if(SEASON.active&&SEASON.products.length){const seasonal=SEASON.products.filter(p=>p.active!==false&&eligible(p));$('season-section').hidden=!seasonal.length;$('season-title').textContent=SEASON.title;$('season-products').innerHTML=seasonal.map(makeCard).join('');}
+ if(SEASON.active&&SEASON.products.length){const seasonal=SEASON.products.filter(p=>p.active!==false&&eligible(p));$('season-section').hidden=!seasonal.length;$('season-title').textContent=SEASON.title;$('season-products').innerHTML=seasonal.map(p=>makeCard(p)).join('');}
+ renderCakeShowcase();
  renderBasket();
 }
 function renderRestrictions(){
@@ -91,8 +104,7 @@ function openProduct(id,row=null){
  let f='<div class="field wide"><label for="qty">Quantidade *</label><div class="product-quantity"><button type="button" data-product-step="-1" aria-label="Diminuir quantidade" '+(qty<=p.min?'disabled':'')+'>−</button><input type="number" id="qty" name="qty" inputmode="numeric" min="'+p.min+'" max="'+maxQty(p)+'" step="'+step+'" value="'+qty+'" required><button type="button" data-product-step="1" aria-label="Aumentar quantidade" '+(qty>=maxQty(p)?'disabled':'')+'>+</button></div><small>'+(step===5?'Mínimo de '+p.min+' unidades':'Quantidade de unidades.')+'</small></div>';
  if(p.kind==='cake'){f+=field('Pessoas a servir','people',d.people||'',{type:'number',min:1,required:true,help:'Quantidade por bolo.'})+field('Sabor da massa','flavor',d.flavor,{required:true,placeholder:'Ex.: chocolate'})+field('Recheio','filling',d.filling,{required:true,placeholder:'Ex.: brigadeiro'})+field('Decoração e tema','decoration',d.decoration,{textarea:true,wide:true,placeholder:'Cores, flores, tema, estilo…'});}
  else if(p.kind==='dessert'){
-   if(p.id==='sobremesa-personalizada')f+=field('Sobremesa / sabor desejado','flavor',d.flavor,{required:true,placeholder:'Ex.: morango folhado'})+field('Tamanho / porções por unidade','size',d.size,{required:true,placeholder:'Ex.: serve 6 pessoas',wide:true})+field('Personalização','decoration',d.decoration,{textarea:true,wide:true,placeholder:'Detalhes da sobremesa (opcional)'});
-   else f+=field('Tamanho / porções por unidade','size',d.size,{placeholder:'Ex.: serve 6 pessoas',wide:true});
+   f+=field('Tamanho / porções por unidade','size',d.size,{placeholder:'Ex.: serve 6 pessoas',wide:true});
  }
  else if(p.kind==='custom'){f+=field('Sabor','flavor',d.flavor,{required:true,placeholder:'Informe o sabor'})+field('Modelo, cor e personalização','decoration',d.decoration,{textarea:true,wide:true,placeholder:'Tema, cores, formato, embalagem…'});}
  else if(p.variants?.length)f+=field('Sabor','flavor',d.flavor,{required:true,choices:p.variants,help:'Mínimo de 30 unidades por sabor.'});
@@ -110,6 +122,7 @@ function renderBasket(){
  const sweet=rows.filter(r=>byId.get(r.id).min===30).reduce((n,r)=>n+r.qty,0), cakes=rows.filter(r=>byId.get(r.id).kind==='cake').reduce((n,r)=>n+r.qty,0), dessert=rows.filter(r=>byId.get(r.id).kind==='dessert').reduce((n,r)=>n+r.qty,0);
  $('basket-total').textContent=[sweet?sweet+' doces':'',cakes?cakes+' bolo(s)':'',dessert?dessert+' sobremesa(s)':''].filter(Boolean).join(' · ');
  $('basket-bottom-total').textContent=rows.length?$('basket-total').textContent+' · Revise e solicite seu orçamento.':'Revise os itens na cesta para pedir seu orçamento.';
+ $('basket-retired-notice').hidden=!retiredProducts;
  $('basket-quantity-notice').hidden=!migratedQuantities;$('basket-quantity-notice').textContent='A regra de quantidade mudou: valores antigos foram ajustados ao próximo múltiplo de 5 (respeitando o máximo). Confira a cesta antes de continuar.';
  const conflict=selected.length&&rows.some(r=>!compatible(byId.get(r.id),selected));$('basket-restriction-warning').hidden=!conflict;$('basket-restriction-warning').textContent='Há produtos que não correspondem às restrições selecionadas. Revise a cesta ou consulte Jacqueline sobre alternativas. As restrições serão incluídas na mensagem.';
 }
@@ -136,8 +149,13 @@ $('reset-filters').addEventListener('click',clearFilters);
 $('clear-filters').addEventListener('click',clearFilters);
 $('active-filters').addEventListener('click',e=>{const b=e.target.closest('[data-remove-restriction]');if(!b)return;selected=selected.filter(id=>id!==b.dataset.removeRestriction);resetLimits();renderRestrictions();filtering();persist()});
 document.addEventListener('click',e=>{
- const group=e.target.closest('[data-view-category]');if(group){setCategory(group.dataset.viewCategory);$('catalog-main').scrollIntoView?.({block:'start',behavior:'smooth'});return}
- const b=e.target.closest('[data-product]');if(b){openProduct(b.dataset.product);return}
+ const group=e.target.closest('[data-view-category]');if(group){if(group.dataset.catalogJump!==undefined)$('search').value='';setCategory(group.dataset.viewCategory);$('catalog-main').scrollIntoView?.({block:'start',behavior:'smooth'});return}
+ const preview=e.target.closest('[data-preview]');if(preview){
+   const p=byId.get(preview.dataset.preview);if(!p?.image)return;
+   $('photo-title').textContent=p.name;$('photo-image').src=p.image;$('photo-image').alt=p.imageAlt||p.name;
+   $('photo-order').dataset.product=p.id;$('photo-dialog').showModal();return;
+ }
+ const b=e.target.closest('[data-product]');if(b){if($('photo-dialog').open)$('photo-dialog').close();openProduct(b.dataset.product);return}
  const c=e.target.closest('[data-close]');if(c)$(c.dataset.close).close();
 });
 $('product-form').addEventListener('submit',e=>{e.preventDefault();const p=byId.get(e.currentTarget.dataset.id);if(!p)return;const f=new FormData(e.currentTarget);const qty=Number(f.get('qty'));if(!legalQty(qty,p)){notify('Informe uma quantidade válida: '+p.min+' e acréscimos de '+quantityStep(p)+'.');return;}const details={};for(const [k,v] of f)if(k!=='qty'&&String(v).trim())details[k]=String(v).trim();try{rows=addLine(rows,p,qty,details,editing)}catch(err){notify(err.message);return}editing=null;persist();$('product-dialog').close();renderBasket();notify(p.name+' adicionado à cesta.');});

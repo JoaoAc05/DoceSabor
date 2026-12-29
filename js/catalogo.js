@@ -22,7 +22,7 @@ const add=(cat,items)=>items.forEach(a=>P.push(item(cat,...a)));
 add('traditional',[
   ['Brigadeiro','Clássico da confeitaria.',[],fotoTradicional],
   ['Beijinho','Doce de coco.',[],fotoTradicional],
-  ['Leite em pó','Doce tradicional de leite em pó.',['dairy'],fotoTradicional]
+  ['Leite em pó','Doce tradicional de leite em pó.',['dairy'],foto('leite-em-po')]
 ]);
 add('gourmet',[
   ['Chocolate ao leite','Doce gourmet de chocolate ao leite.',['dairy']],
@@ -43,7 +43,7 @@ add('nuts',[
   ['Avelã (Ferrero Rocher)','Doce de avelã.',['nuts'],foto('avela-ferrero-rocher',{id:'gourmet-ferrero-rocher'})]
 ]);
 add('special',[
-  ['Prestígio','Brigadeiro ao leite recheado de coco.',[],{id:'gourmet-prestigio'}],
+  ['Prestígio','Brigadeiro ao leite recheado de coco.',[],foto('prestigio',{id:'gourmet-prestigio'})],
   ['Ninho e Nutella','Doce de leite em pó e creme de avelã.',['dairy','nuts'],{id:'gourmet-ninho-e-nutella'}],
   ['Romeu e Julieta','Combinação clássica de queijo e goiabada.',['dairy'],foto('romeu-e-julieta',{id:'gourmet-romeu-e-julieta'})],
   ['Churros','Doce de leite com canela.',['dairy'],foto('churros',{id:'gourmet-churros'})],
@@ -64,10 +64,28 @@ add('verrine',[
 add('wedding',[
 ['Brownie bem-casado','Massa de brownie com recheio de leite em pó ou doce de leite.',['dairy']],['Alfajor','Bolacha amanteigada com doce de leite ou brigadeiro.',['dairy']],['Bolinho de andar','Massa branca com recheio de baunilha ou doce de leite.']
 ]);
-P.push(item('cake','Bolo personalizado','Personalize o sabor, recheio, número de pessoas e decoração.',[],{id:'bolo-personalizado',kind:'cake',min:1,unit:'bolos'}));
-P.push(item('dessert','Morango folhado','Morango envolvido em massa de leite em pó Ninho, coberto com cereais de flocos de milho.',['dairy'],{id:'morango-folhado',kind:'dessert',min:1,unit:'unidades / porções',...foto('morango-folhado'),imageAlt:'Morango folhado com recheio de morango, massa de leite Ninho e cobertura de flocos de milho'}));
-P.push(item('dessert','Copo da felicidade','Opção de sobremesa divulgada no Instagram; sabor, tamanho e detalhes sob consulta.',[],{id:'copo-da-felicidade',kind:'dessert',min:1,unit:'copos'}));
-P.push(item('dessert','Sobremesa personalizada','Informe a sobremesa desejada, tamanho e quantidade.',[],{id:'sobremesa-personalizada',kind:'dessert',min:1,unit:'porções / unidades'}));
+// V0.6: tipos de cobertura independentes, com as fotografias fornecidas em 29/12.
+const cake=(file,extra={})=>foto(file,{id:file,kind:'cake',min:1,unit:'bolos',...extra});
+add('cake',[
+  ['Bolo Chantilly','Cobertura de chantilly e decoração personalizada.',[],cake('bolo-chantilly',{photoPosition:'50% 72%'})],
+  ['Bolo Ganache','Acabamento em ganache e decoração personalizada.',[],cake('bolo-ganache',{photoPosition:'50% 65%'})],
+  ['Bolo Buttercream','Acabamento em buttercream e decoração personalizada.',[],cake('bolo-buttercream',{photoPosition:'50% 43%'})]
+]);
+const existingDesserts=[];
+existingDesserts.push(item('dessert','Morango folhado','Morango envolvido em massa de leite em pó Ninho, coberto com cereais de flocos de milho.',['dairy'],{id:'morango-folhado',kind:'dessert',min:1,unit:'unidades / porções',...foto('morango-folhado'),imageAlt:'Morango folhado com recheio de morango, massa de leite Ninho e cobertura de flocos de milho'}));
+existingDesserts.push(item('dessert','Copo da felicidade','Opção de sobremesa divulgada no Instagram; sabor, tamanho e detalhes sob consulta.',[],{id:'copo-da-felicidade',kind:'dessert',min:1,unit:'copos'}));
+const dessert=(file,extra={})=>foto(file,{id:file,kind:'dessert',min:1,unit:'unidades',...extra});
+add('dessert',[
+  ['Torta de morango','Torta com morangos e acabamento delicado.',[],dessert('torta-de-morango',{photoPosition:'50% 44%'})],
+  ['Nuvem de abacaxi com coco','Sobremesa de abacaxi com coco.',[],dessert('nuvem-de-abacaxi-com-coco',{photoPosition:'50% 35%'})],
+  ['Maracujá trufado','Sobremesa de maracujá em camadas.',[],dessert('maracuja-trufado',{photoPosition:'50% 60%'})],
+  ['Pudim','Pudim com cobertura de caramelo.',[],dessert('pudim',{photoPosition:'50% 70%'})],
+  ['Cheesecake com frutas vermelhas','Cheesecake com cobertura de frutas vermelhas.',[],dessert('cheesecake-com-frutas-vermelhas',{photoPosition:'50% 35%'})],
+  ['Torta Banoffee','Torta de banana em versão de sobremesa.',[],dessert('torta-banoffee',{photoPosition:'50% 53%'})],
+  ['Torre fruta mix','Torre decorativa de frutas e doces.',[],dessert('torre-fruta-mix',{photoPosition:'50% 50%'})],
+  ['Kinder cremoso','Sobremesa cremosa com acabamento de chocolate.',[],dessert('kinder-cremoso',{photoPosition:'50% 50%'})]
+]);
+P.push(...existingDesserts);
 P.push(item('custom','Doce personalizado','Descreva o tema, modelo, cores e sabor desejados.',[],{id:'doce-personalizado',kind:'custom'}));
 // Arquivos recebidos na revisão v0.3. A foto de torta mostra a opção limão.
 const PHOTOS_V03 = {
@@ -83,12 +101,10 @@ for(const p of P){
  if(file) Object.assign(p,foto(file));
  if(p.id==='fruit-torta-de-limao-ou-maracuja')p.imageAlt='Torta de limão, uma das opções de sabor';
  if(p.id==='gourmet-coco-e-ameixa')p.description='Olho de sogra: doce de coco e ameixa.';
- // O leite em pó não aparece na fotografia coletiva dos tradicionais.
- if(p.id==='traditional-leite-em-po'){delete p.image;delete p.imageScope;delete p.imageAlt;}
 }
 // Referências próprias geradas a partir das descrições e de pesquisa visual.
 // São exemplos, não fotos do produto real nem evidência de ingredientes.
-const REFERENCES_V03 = new Set(["traditional-leite-em-po","gourmet-prestigio","fine-tart-florence","fine-tartellete-mix","fine-copinho-de-cereja","fine-cacauzinho","fine-bombom-frufru","fine-bombom-alianca","fine-brownito","fine-bombom-dubai","fine-tart-romeu-e-julieta","fine-tart-maracuja","fine-bombom-cora-rosa","fine-bombom-orquidea","fine-bombom-de-morango-p","fine-briga-trufado","fine-mini-brownie","fine-brigadeiro-floral","fine-pralitela","fine-crocantine","fine-bombom-lili","fine-suculenta","fine-flor-de-damasco","fine-bombom-pe-de-moleque","fine-flor-de-peonia","fine-bombom-de-nozes","fine-bombom-de-uva","fine-bombom-de-pacoca","fine-conchinha","fine-shells-alcoolicos","fine-bombom-de-cereja","fine-bombom-coracaozinho","fine-delicata-pistache","verrine-verrine-morango","verrine-banoffinha","verrine-copinho-de-chocolate","verrine-saladinha-de-frutas","verrine-verrine-cheesecake","verrine-copinho-limao","verrine-verrine-encanto-tropical","verrine-copinho-churros","verrine-trouxinha-folhada","verrine-petit-mil-folhas","verrine-folhado-imperial","verrine-cestinha-majestade","wedding-brownie-bem-casado","wedding-alfajor","wedding-bolinho-de-andar","bolo-personalizado","copo-da-felicidade","sobremesa-personalizada","doce-personalizado"]);
+const REFERENCES_V03 = new Set(["fine-tart-florence","fine-tartellete-mix","fine-copinho-de-cereja","fine-cacauzinho","fine-bombom-frufru","fine-bombom-alianca","fine-brownito","fine-bombom-dubai","fine-tart-romeu-e-julieta","fine-tart-maracuja","fine-bombom-cora-rosa","fine-bombom-orquidea","fine-bombom-de-morango-p","fine-briga-trufado","fine-mini-brownie","fine-brigadeiro-floral","fine-pralitela","fine-crocantine","fine-bombom-lili","fine-suculenta","fine-flor-de-damasco","fine-bombom-pe-de-moleque","fine-flor-de-peonia","fine-bombom-de-nozes","fine-bombom-de-uva","fine-bombom-de-pacoca","fine-conchinha","fine-shells-alcoolicos","fine-bombom-de-cereja","fine-bombom-coracaozinho","fine-delicata-pistache","verrine-verrine-morango","verrine-banoffinha","verrine-copinho-de-chocolate","verrine-saladinha-de-frutas","verrine-verrine-cheesecake","verrine-copinho-limao","verrine-verrine-encanto-tropical","verrine-copinho-churros","verrine-trouxinha-folhada","verrine-petit-mil-folhas","verrine-folhado-imperial","verrine-cestinha-majestade","wedding-brownie-bem-casado","wedding-alfajor","wedding-bolinho-de-andar","copo-da-felicidade","doce-personalizado"]);
 for(const p of P){if(!p.image&&REFERENCES_V03.has(p.id))Object.assign(p,{image:'assets/images/referencias/'+p.id+'.webp',imageScope:'reference',imageAlt:'Referência visual de '+p.name});}
 /* Triagem v0.4: somente nome, descrição e dados informados anteriormente.
    Indícios de presença não são confirmação da receita. A falta de indício nunca significa ausência.
@@ -134,7 +150,7 @@ function classify(p){
  p.qtyStep=(p.kind==='sweet'||p.kind==='custom')?5:1;
 }
 // Dimensões intrínsecas e variantes de entrega responsiva, geradas a partir dos arquivos digitais.
-const PHOTO_DIMENSIONS = {"assets/images/produtos/coco-queimado.webp":[760,1112],"assets/images/produtos/chocolate-branco.webp":[760,899],"assets/images/produtos/ninho-e-nutella.webp":[760,1140],"assets/images/produtos/coco-e-ameixa.webp":[760,854],"assets/images/produtos/morango.webp":[760,921],"assets/images/produtos/cajuzinho.webp":[760,969],"assets/images/produtos/copinho-de-uva.webp":[760,755],"assets/images/produtos/tradicional.webp":[760,1013],"assets/images/produtos/chocomelo.webp":[760,1022],"assets/images/produtos/morango-folhado.webp":[500,424],"assets/images/produtos/torta-limao-maracuja.webp":[760,1093],"assets/images/produtos/churros.webp":[760,794],"assets/images/produtos/creme-brulee.webp":[760,931],"assets/images/produtos/chocolate-ao-leite.webp":[760,869],"assets/images/produtos/avela-ferrero-rocher.webp":[760,812],"assets/images/produtos/kids.webp":[760,1009],"assets/images/produtos/maca-do-amor.webp":[760,884],"assets/images/produtos/romeu-e-julieta.webp":[760,1021],"assets/images/produtos/pistache.webp":[760,1109],"assets/images/produtos/bala-baiana.webp":[760,1113],"assets/images/produtos/dois-amores.webp":[760,1010],"assets/images/produtos/coco-e-damasco.webp":[760,874]};
+const PHOTO_DIMENSIONS = {"assets/images/produtos/coco-queimado.webp":[760,1112],"assets/images/produtos/chocolate-branco.webp":[760,899],"assets/images/produtos/ninho-e-nutella.webp":[760,1140],"assets/images/produtos/coco-e-ameixa.webp":[760,854],"assets/images/produtos/morango.webp":[760,921],"assets/images/produtos/cajuzinho.webp":[760,969],"assets/images/produtos/copinho-de-uva.webp":[760,755],"assets/images/produtos/tradicional.webp":[760,1013],"assets/images/produtos/chocomelo.webp":[760,1022],"assets/images/produtos/morango-folhado.webp":[500,424],"assets/images/produtos/torta-limao-maracuja.webp":[760,1093],"assets/images/produtos/churros.webp":[760,794],"assets/images/produtos/creme-brulee.webp":[760,931],"assets/images/produtos/chocolate-ao-leite.webp":[760,869],"assets/images/produtos/avela-ferrero-rocher.webp":[760,812],"assets/images/produtos/kids.webp":[760,1009],"assets/images/produtos/maca-do-amor.webp":[760,884],"assets/images/produtos/romeu-e-julieta.webp":[760,1021],"assets/images/produtos/pistache.webp":[760,1109],"assets/images/produtos/bala-baiana.webp":[760,1113],"assets/images/produtos/dois-amores.webp":[760,1010],"assets/images/produtos/coco-e-damasco.webp":[760,874],"assets/images/produtos/leite-em-po.webp":[1200,900],"assets/images/produtos/prestigio.webp":[1200,1499],"assets/images/produtos/bolo-chantilly.webp":[1200,1600],"assets/images/produtos/bolo-ganache.webp":[736,915],"assets/images/produtos/bolo-buttercream.webp":[900,1600],"assets/images/produtos/torta-de-morango.webp":[900,1600],"assets/images/produtos/nuvem-de-abacaxi-com-coco.webp":[900,1600],"assets/images/produtos/maracuja-trufado.webp":[900,1600],"assets/images/produtos/pudim.webp":[736,920],"assets/images/produtos/cheesecake-com-frutas-vermelhas.webp":[675,1200],"assets/images/produtos/torta-banoffee.webp":[900,1600],"assets/images/produtos/torre-fruta-mix.webp":[1200,1600],"assets/images/produtos/kinder-cremoso.webp":[1200,1600]};
 for(const p of P){
  const d=PHOTO_DIMENSIONS[p.image];if(d){p.imageWidth=d[0];p.imageHeight=d[1];p.thumb=p.image.replace('/produtos/','/thumbs/');}
 }

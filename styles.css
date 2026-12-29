@@ -202,3 +202,48 @@ h2{font-size:clamp(53px,5.5vw,82px);font-family:Display,Georgia,serif;font-weigh
 .map-actions .contact-icon{width:19px;height:19px}
 @media(max-width:1050px){.catalog-controls .filter-button{flex:1}.contact{gap:28px}.map-actions{grid-template-columns:1fr}}
 @media(max-width:760px){.filter-button{width:100%;min-height:62px}.filter-button .filter-text strong{font-size:14px}.filter-button .filter-text small{font-size:11px}.contact{grid-template-columns:1fr;gap:26px}.contact-left .contact-buttons{max-width:none}.contact-location{padding:16px}.map-frame{height:245px}.map-actions{grid-template-columns:1fr}.map-actions .button{font-size:14px}.location-heading h3{font-size:31px}.events-visual img{height:100%}}
+
+/* v0.6 — photographic cake collection and full-size product previews */
+.cake-showcase-heading{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin:0 0 14px}
+.cake-showcase-heading h3,.dessert-showcase-copy h3{font-family:Display,Georgia,serif;font-size:clamp(30px,3vw,42px);font-weight:600;line-height:1.1;margin:0;color:var(--ink)}
+.cake-showcase-heading button{flex-shrink:0}
+.cake-grid,.catalog-main .cake-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.cake-showcase .product-content{padding:clamp(16px,2vw,24px)}
+.cake-card .product-photo{aspect-ratio:4/5}
+.cake-card .product-content h4{font-size:clamp(28px,3vw,38px)}
+.cake-card .add{min-height:44px;font-size:13px;line-height:1.25}
+.dessert-card .product-photo{aspect-ratio:4/5}
+.zoom-photo{display:block;width:100%;padding:0;border:0;cursor:zoom-in;border-radius:0;text-align:left}
+.zoom-photo:focus-visible{outline:3px solid var(--red);outline-offset:-4px;z-index:1}
+.photo-expand{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:35px;height:35px;border:1px solid #fff9;border-radius:50%;background:#fffdf6e8;color:var(--ink);font-size:21px;font-weight:700;line-height:1;box-shadow:0 2px 10px #0002}
+.zoom-photo:hover .photo-expand{background:#fff}
+.dessert-showcase{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(16px,4vw,42px);align-items:center;border:1px solid var(--line);background:var(--paper);border-radius:13px;overflow:hidden;margin-top:26px;padding:16px}
+.dessert-showcase[hidden]{display:none}
+.dessert-showcase-images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.dessert-showcase-images img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:7px}
+.dessert-showcase-images img:nth-child(1){object-position:50% 44%}
+.dessert-showcase-images img:nth-child(2){object-position:50% 35%}
+.dessert-showcase-copy{padding:8px 10px 8px 0}
+.dessert-showcase-copy p{color:var(--muted);margin:10px 0 17px}
+.scene-gallery{margin-top:18px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:12px 16px}
+.scene-gallery summary{cursor:pointer;color:var(--brown);font-weight:700;padding:4px 0}
+.scene-gallery[open] summary{margin-bottom:14px}
+.photo-dialog{padding:18px;max-width:min(720px,calc(100vw - 24px));width:100%;max-height:calc(100dvh - 24px);overflow:auto}
+.photo-dialog .dialog-head{margin-bottom:12px;align-items:center}
+.photo-dialog .dialog-head h2{font-family:Display,Georgia,serif;font-weight:600;font-size:clamp(28px,5vw,42px);line-height:1.03;margin:0}
+.photo-dialog #photo-image{display:block;width:100%;height:auto;max-height:calc(100dvh - 190px);object-fit:contain;background:#f5eee6;border-radius:8px}
+.photo-dialog .dialog-actions{margin-top:14px}
+@media(max-width:1050px) and (min-width:761px){.catalog-main .cake-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .cake-showcase-heading{align-items:start;flex-direction:column;gap:6px}
+ .cake-showcase{grid-template-columns:1fr;gap:16px}
+ .cake-showcase .cake-card .product-photo{aspect-ratio:4/5}
+ .catalog-main .cake-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .dessert-showcase{grid-template-columns:1fr;gap:14px;margin-top:18px;padding:11px}
+ .dessert-showcase-copy{padding:0 4px 5px}
+ .dessert-showcase-copy .button{width:100%}
+ .scene-gallery{padding:10px}
+ .photo-dialog .dialog-actions{flex-direction:row}
+ .photo-dialog .dialog-actions .button{flex:1;padding-inline:10px}
+}
+@media(max-width:540px){.catalog-main .cake-grid{grid-template-columns:1fr}.cake-showcase-heading h3{font-size:32px}}

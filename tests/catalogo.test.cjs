@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const {PRODUCTS,RESTRICTIONS,CATEGORIES,compatible,candidateCompatible,minDate,legalQty,quantityStep,maxQty,normalizeQty,SEASON}=require('../js/catalogo.js');
 assert.equal(new Set(PRODUCTS.map(p=>p.id)).size,PRODUCTS.length);
-assert.equal(PRODUCTS.length,75);
+assert.equal(PRODUCTS.length,84);
 const revised={
   traditional:['Brigadeiro','Beijinho','Leite em pó'],
   gourmet:['Chocolate ao leite','Chocolate branco','Dois amores','Chocomelo'],
@@ -14,16 +14,17 @@ for(const [id,names] of Object.entries(revised)){
   assert.deepEqual(PRODUCTS.filter(p=>p.category===id).map(p=>p.name),names);
   assert.ok(PRODUCTS.filter(p=>p.category===id).every(p=>p.fixedFlavor&&p.min===30));
 }
-for(const [id,count] of Object.entries({fine:31,verrine:12,wedding:3,cake:1,dessert:3,custom:1}))
+for(const [id,count] of Object.entries({fine:31,verrine:12,wedding:3,cake:3,dessert:10,custom:1}))
   assert.equal(PRODUCTS.filter(p=>p.category===id).length,count);
 const images=PRODUCTS.filter(p=>p.image);
-assert.equal(images.length,75);
-assert.equal(images.filter(p=>p.imageScope==='reference').length,52);
-assert.equal(new Set(images.filter(p=>p.imageScope!=='reference').map(p=>p.image)).size,22);
-assert.equal(new Set(images.map(p=>p.image)).size,74);
+assert.equal(images.length,84);
+assert.equal(images.filter(p=>p.imageScope==='reference').length,48);
+assert.equal(new Set(images.filter(p=>p.imageScope!=='reference').map(p=>p.image)).size,35);
+assert.equal(new Set(images.map(p=>p.image)).size,83);
 for(const p of images)assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..',p.image)));
 assert.ok(PRODUCTS.filter(p=>p.category==='traditional'&&p.id!=='traditional-leite-em-po').every(p=>p.imageScope==='category'));
-assert.equal(PRODUCTS.find(p=>p.id==='traditional-leite-em-po').imageScope,'reference');
+assert.equal(PRODUCTS.find(p=>p.id==='traditional-leite-em-po').image,'assets/images/produtos/leite-em-po.webp');
+assert.equal(PRODUCTS.find(p=>p.id==='gourmet-prestigio').image,'assets/images/produtos/prestigio.webp');
 assert.deepEqual(PRODUCTS.filter(p=>p.launch).map(p=>p.name),['Chocomelo','Copinho de uva']);
 assert.ok(PRODUCTS.every(p=>CATEGORIES.some(c=>c.id===p.category)));
 assert.ok(PRODUCTS.filter(p=>p.kind==='sweet'||p.kind==='custom').every(p=>p.min===30));
@@ -46,7 +47,7 @@ assert.equal(SEASON.active,false);
 console.log('Testes de dados, restrições e regras aprovados: '+PRODUCTS.length+' produtos.');
 const {addLine,buildMessage}=require('../js/order.js');
 const map=new Map(PRODUCTS.map(p=>[p.id,p]));
-const sweet=map.get('traditional-brigadeiro'),cake=map.get('bolo-personalizado');
+const sweet=map.get('traditional-brigadeiro'),cake=map.get('bolo-chantilly');
 assert.equal(quantityStep(sweet),5);assert.equal(quantityStep(cake),1);
 assert.equal(normalizeQty(31,sweet),35);assert.equal(normalizeQty(99999,sweet),maxQty(sweet));
 assert.equal(map.get('gourmet-cajuzinho').allergens.nuts,'contains');
@@ -94,3 +95,20 @@ assert.match(morango.description,/flocos de milho/);
 assert.equal(morango.allergens.dairy,'contains');
 assert.equal(morango.allergens.eggs,'unknown');
 for(const p of PRODUCTS.filter(p=>p.thumb))assert.ok(require('node:fs').existsSync(require('node:path').join(__dirname,'..',p.thumb)));
+
+const cakeNames=['Bolo Chantilly','Bolo Ganache','Bolo Buttercream'];
+const dessertNames=['Torta de morango','Nuvem de abacaxi com coco','Maracujá trufado','Pudim','Cheesecake com frutas vermelhas','Torta Banoffee','Torre fruta mix','Kinder cremoso','Morango folhado','Copo da felicidade'];
+assert.deepEqual(PRODUCTS.filter(p=>p.kind==='cake').map(p=>p.name),cakeNames);
+assert.deepEqual(PRODUCTS.filter(p=>p.kind==='dessert').map(p=>p.name),dessertNames);
+assert.ok(!map.has('bolo-personalizado')&&!map.has('sobremesa-personalizada'));
+for(const p of PRODUCTS.filter(p=>p.kind==='cake'||p.kind==='dessert')){
+ assert.equal(p.min,1);assert.equal(quantityStep(p),1);
+ assert.ok(legalQty(1,p)&&legalQty(2,p));
+}
+for(const p of PRODUCTS.filter(p=>cakeNames.includes(p.name)||dessertNames.slice(0,8).includes(p.name))){
+ assert.match(p.image,/produtos\//);assert.ok(p.thumb);assert.ok(p.imageWidth>360);
+}
+const newRows=addLine(addLine([],map.get('bolo-ganache'),1,{flavor:'Baunilha',people:'15',filling:'Chocolate'}),map.get('torta-banoffee'),2,{size:'10 pessoas'});
+const newMsg=buildMessage(newRows,map,'2027-01-03');
+assert.match(newMsg,/Bolo Ganache/);assert.match(newMsg,/Torta Banoffee/);assert.match(newMsg,/2 unidades/);
+console.log('Novos bolos, sobremesas, fotos e orçamento aprovados.');
